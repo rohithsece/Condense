@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ResQFlow AI Dispatcher</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f5;color:#142e3b;font:15px Inter,Arial,sans-serif}header{background:#132e3b;color:white;padding:22px 4%;display:flex;justify-content:space-between;align-items:center}h1{font-size:24px;margin:0}header p{margin:6px 0 0;color:#b8d0d8}main{max-width:1300px;margin:auto;padding:24px}section{background:white;border:1px solid #d8e2e6;border-radius:12px;padding:20px;margin-bottom:18px}h2{font-size:18px;margin:0 0 14px}button,select{font:inherit;padding:10px 13px;border:1px solid #ccd9df;border-radius:7px;background:white;color:#173b4d;cursor:pointer}button:hover{background:#e7f4f4}button.primary{background:#087f80;color:white;border-color:#087f80}button:disabled{opacity:.45;cursor:default}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:1.3fr 1fr;gap:20px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}.metric{background:#f4f8fa;border-radius:8px;padding:14px}.metric b{display:block;font-size:25px;margin-top:8px}.muted{color:#617a87;font-size:13px}.led{background:#142525;color:#9cf8ba;border:2px solid #21433a;border-radius:10px;padding:18px;margin-top:12px;min-height:95px}.led.off{color:#9caaa5;background:#edf1ef;border-color:#dde5e0}.tag{padding:6px 10px;border-radius:20px;background:#e3f4ed;color:#136442;font-size:13px}canvas{display:block;width:100%;height:340px;background:#f7fafb;border-radius:8px}.notice{background:#fff4db;padding:12px;border-radius:7px;color:#745411}#feedback{min-height:22px;color:#086662;margin:12px 0}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px;border-bottom:1px solid #e1e8ec}summary{cursor:pointer;font-weight:bold}li{margin:8px 0;line-height:1.5}p{line-height:1.55}#audit{max-height:240px;overflow:auto}.foot{font-size:12px;color:#70838c}a{color:#067b83}@media(max-width:800px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}header{display:block}.tag{display:inline-block;margin-top:10px}}
+</style>
+<header><div><h1>ResQFlow AI</h1><p>Emergency mobility and roadside alerts</p></div><span id="health" class="tag">Connecting to Condense</span></header>
+<main>
+<section><div class="row"><h2 style="margin:0 auto 0 0">Dispatcher console</h2><button class="primary" onclick="demo('start')">Start new demo trip</button><select id="select" onchange="selected=this.value;render()"><option>Select trip</option></select></div>
+<p class="muted">Synthetic road network near Chennai · Event updates through Condense and Kafka · Distances are demonstration inputs</p>
+<div class="row"><button onclick="demo('closure')">10 minute closure</button><button onclick="demo('unknown')">Closure duration unknown</button><button onclick="demo('congestion')">Congestion at 15 km/h</button><button onclick="demo('offroute')">Unrelated closure</button><button onclick="demo('resolve')">Resolve incident</button><button onclick="demo('advance')">Move to next junction</button><button onclick="demo('refresh')">Refresh GPS</button></div>
+<div id="feedback" role="status"></div><div id="freshness"></div>
+<div class="metrics"><div class="metric">Normal ETA<b id="baseline">—</b></div><div class="metric">Affected route ETA<b id="current">—</b></div><div class="metric">Best route ETA<b id="best">—</b></div><div class="metric">Time saved<b id="saved">—</b></div></div>
+</section>
+<div class="grid"><section><h2>Route and ambulance position</h2><canvas id="map" width="720" height="380" aria-label="Synthetic road graph and ambulance location"></canvas><p id="gps" class="muted"></p><p class="muted">Teal line shows the active route. Amber shows a proposed detour. Red shows an affected road.</p></section>
+<section><h2>Route recommendation</h2><p id="explanation">Start a trip to receive calculated route options.</p><p id="route"></p><div class="row"><button id="approve" class="primary" onclick="decision('approve')" disabled>Approve detour</button><button id="reject" onclick="decision('reject')" disabled>Reject detour</button></div><p class="muted">The active route changes after the dispatcher decision is processed. Explanations use calculated facts.</p><h2 style="margin-top:28px">Smart roadside alerts</h2><div id="displays">Waiting for trip data</div><p class="muted">Displays activate for the next active-route junction within a two-minute approach. They expire automatically and clear when the ambulance passes or GPS becomes stale.</p></section></div>
+<section><h2>Pipeline activity</h2><div class="row"><span id="counts"></span><a href="https://kafka-sandbox.condense.io/kafka/message" target="_blank" rel="noopener">Open Kafka messages</a></div><p class="muted">Inputs are ambulance-position and road-incident. Calculated results are published to brainly-lifeline_disruption-alert. Replay can emit the same event ID again.</p><div id="audit"></div></section>
+<section><details><summary>Project description</summary><p>ResQFlow AI is a smart emergency mobility system designed to help ambulances reach hospitals faster and more safely. It uses real-time GPS data and traffic information to monitor ambulance movement, identify road disruptions and suggest alternative routes.</p><p>An additional feature is a Smart Roadside Alert System that connects to digital LED displays along the ambulance's route. When an ambulance approaches, the relevant displays show emergency warnings to nearby road users, requesting them to give way safely and keep junctions clear.</p><p>Using Condense for real-time data streaming and processing, the system connects ambulance tracking, route intelligence, dispatcher coordination and roadside alerts into one platform.</p><p>The main objective is to reduce avoidable emergency delays, improve road awareness and support faster, safer ambulance movement.</p><p class="notice">Hackathon implementation uses synthetic GPS and road events with simulated roadside panels. Real traffic feeds, ambulance integration and physical LED hardware require further integration and validation.</p></details></section>
+<p class="foot">ResQFlow AI · Condense hackathon prototype · Approve routes using the dispatcher controls</p>
+</main>
+<script>
+let state,selected='',busy=false;
+const $=id=>document.getElementById(id),fmt=n=>Number.isFinite(n)?n.toFixed(1)+' min':'Unknown';
+function escapeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function post(url,data){if(busy)return;busy=true;try{const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw Error(result.error);$('feedback').textContent='Event accepted by Kafka. Waiting for the calculated result.';await refresh();}catch(e){$('feedback').textContent=e.message;}finally{busy=false;}}
+async function demo(action){await post('/api/demo',{action});}
+async function decision(action){await post('/api/decision',{trip_id:selected,decision:action});}
+async function refresh(){try{const response=await fetch('/api/state');if(!response.ok)throw Error('Dashboard unavailable');state=await response.json();if(state.demo_id&&state.demo_id!==refresh.lastDemo){selected=state.demo_id;refresh.lastDemo=state.demo_id;}render();}catch(e){$('health').textContent=e.message;}}
+function render(){
+ if(!state)return;
+ $('health').textContent=state.ready?'Condense connected':'Kafka starting';
+ const all=state.trips.slice().reverse();if(!selected&&all.length)selected=all[0].trip_id;
+ $('select').innerHTML=all.map(t=>'<option value="'+escapeText(t.trip_id)+'">'+escapeText(t.vehicle_id)+' · '+escapeText(t.trip_id)+'</option>').join('');
+ $('select').value=selected;
+ const trip=all.find(t=>t.trip_id===selected),r=trip?.result;
+ $('counts').textContent=state.consumed+' input events · '+state.emitted+' published assessments';
+ $('audit').innerHTML='<table><thead><tr><th>Time</th><th>Trip</th><th>Event</th></tr></thead><tbody>'+state.timeline.map(e=>'<tr><td>'+escapeText(new Date(e.timestamp).toLocaleTimeString())+'</td><td>'+escapeText(e.trip_id)+'</td><td>'+escapeText(e.message)+'</td></tr>').join('')+'</tbody></table>';
+ if(!trip||!r){draw(null,null);return;}
+ $('baseline').textContent=fmt(r.baseline_min);$('current').textContent=fmt(r.current_min);$('best').textContent=fmt(r.recommended_min);$('saved').textContent=fmt(r.saved_min);
+ $('freshness').innerHTML=r.stale?'<div class="notice">GPS is older than two minutes. Refresh GPS before approving a route. Roadside warnings have cleared.</div>':'<span class="tag">'+escapeText(r.status.replaceAll('_',' '))+'</span>';
+ $('gps').textContent='Position '+trip.current_node+' · Latitude '+(trip.lat??'unknown')+' · Longitude '+(trip.lon??'unknown')+' · GPS '+new Date(trip.timestamp).toLocaleTimeString();
+ $('route').textContent='Active '+(r.active_route||trip.planned_route||[]).join(' → ')+' | Suggested '+(r.recommended_route||[]).join(' → ');
+ const text=r.status==='detour_proposed'?'The current route is affected. Take '+r.recommended_route.join(' → ')+' with an estimated travel time of '+fmt(r.recommended_min)+'. '+(r.saved_min===null?'The blocked route has no reliable reopening estimate.':'This saves '+fmt(r.saved_min)+' compared with the affected route.') :r.status==='arrived'?'The ambulance has reached the hospital. Roadside warnings are cleared.':r.status==='no_feasible_route'?'No feasible path was found with the supplied incident information. Review the incident and available roads.':r.status==='insufficient_route_data'?'This GPS message needs a road graph and planned route before ETA can be calculated.':'The active route is the best available route for the supplied road conditions.';
+ $('explanation').textContent=text;
+ $('approve').disabled=$('reject').disabled=r.status!=='detour_proposed'||r.stale;
+ $('displays').innerHTML=r.displays.map(d=>'<div class="led '+(d.active?'':'off')+'"><strong>Junction '+escapeText(d.node)+'</strong><p>'+escapeText(d.active?d.message:'Standby · approach clear')+'</p></div>').join('');
+ draw(trip,r);
+}
+function draw(trip,r){
+ const c=$('map'),x=c.getContext('2d'),p={A:[75,250],B:[245,250],C:[420,85],H:[640,250]};
+ x.clearRect(0,0,c.width,c.height);x.lineCap='round';
+ function line(a,b,color,width){x.strokeStyle=color;x.lineWidth=width;x.beginPath();x.moveTo(...p[a]);x.lineTo(...p[b]);x.stroke();}
+ const edges=state?.segments||[['A','B'],['B','H'],['B','C'],['C','H']];
+ for(const [a,b] of edges)line(a,b,'#c5d5dc',14);
+ if(trip){for(const i of state.incidents.filter(i=>i.status==='active'&&(!i.trip_id||i.trip_id===trip.trip_id)&&(!i.expires_at||Date.parse(i.expires_at)>Date.now()))){if(p[i.segment[0]]&&p[i.segment[1]])line(...i.segment,'#d95b50',9);}
+ for(let i=1;i<(r.active_route||[]).length;i++)line(r.active_route[i-1],r.active_route[i],'#087f80',5);
+ if(r.status==='detour_proposed')for(let i=1;i<r.recommended_route.length;i++)line(r.recommended_route[i-1],r.recommended_route[i],'#e5a333',4);}
+ x.font='18px Arial';x.textAlign='center';
+ for(const [name,[a,b]] of Object.entries(p)){x.fillStyle='white';x.beginPath();x.arc(a,b,20,0,Math.PI*2);x.fill();x.fillStyle='#183947';x.fillText(name,a,b+6);x.fillText(name==='H'?'Hospital':name==='A'?'Trip origin':'Junction '+name,a,b+48);}
+ if(trip&&p[trip.current_node]){const [a,b]=p[trip.current_node];x.fillStyle='#e34f56';x.fillRect(a-16,b-50,32,24);x.fillStyle='white';x.fillText('+',a,b-31);}
+}
+refresh();setInterval(refresh,1500);
+</script></html>

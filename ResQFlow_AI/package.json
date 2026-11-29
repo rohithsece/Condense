@@ -1,0 +1,12 @@
+{
+  "name": "resqflow-transform",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node worker.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "kafkajs": "2.2.4"
+  }
+}

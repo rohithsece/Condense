@@ -1,0 +1,10 @@
+services:
+  resqflow:
+    build: .
+    ports: ["8080:8080"]
+    environment:
+      KAFKA_BROKER: ${KAFKA_BROKER:?Set KAFKA_BROKER}
+      KAFKA_USERNAME: ${KAFKA_USERNAME:?Set KAFKA_USERNAME}
+      KAFKA_PASSWORD: ${KAFKA_PASSWORD:?Set KAFKA_PASSWORD}
+      PORT: "8080"
+    restart: unless-stopped

@@ -1,0 +1,21 @@
+Integrated engine tests: 10 passed.
+✔ closure gives 8 min delay and saves 6 via C (9.4801ms)
+✔ unknown reopening (0.7979ms)
+✔ off-route incident (0.5883ms)
+✔ congestion uses observed segment speed (0.605ms)
+✔ missing route (0.4512ms)
+✔ approved detour updates next roadside display (0.5666ms)
+✔ resolved closure restores the original route (0.5047ms)
+✔ expired closure is ignored (0.565ms)
+✔ arrived trip clears simulated displays (0.7202ms)
+✔ unavailable direct and detour paths produce no feasible route (1.1477ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 340.005
+
+Original latest runtime files copied byte-for-byte; package version and documentation updated for distribution. Credentials pattern scan passed; ZIP excludes .env, Git metadata, keys and installed dependencies. V1 source is the earlier local source ZIP. Cloud deployment was not modified or independently verified.
